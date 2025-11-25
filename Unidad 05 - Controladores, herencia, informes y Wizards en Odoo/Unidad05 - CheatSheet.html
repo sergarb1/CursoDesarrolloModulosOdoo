@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cheat Sheet · UD05 – Controladores, Herencia, Informes y Wizards en Odoo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    body{margin:0;font-family:'Inter',sans-serif;background:#f9fafc;color:#1e1e1e;line-height:1.6;padding:24px}
+    h1,h2,h3{color:#0052cc}
+    h1{font-size:2em;margin-bottom:0.3em}
+    h2{border-bottom:2px solid #e5e7eb;padding-bottom:0.2em;margin-top:1em}
+    code,pre{background:#f0f2f5;color:#111;padding:4px 6px;border-radius:6px;font-size:0.9em}
+    pre{padding:12px;overflow-x:auto}
+    .tip{background:#e8f2ff;border-left:4px solid #0052cc;padding:10px;border-radius:8px;margin:10px 0}
+    .warn{background:#fff6e5;border-left:4px solid #ff9f1c;padding:10px;border-radius:8px;margin:10px 0}
+    .ok{background:#e8f8f0;border-left:4px solid #2ecc71;padding:10px;border-radius:8px;margin:10px 0}
+    ul{margin-left:20px}
+    section{margin-bottom:30px;padding:20px;background:#ffffff;border-radius:16px;box-shadow:0 4px 10px rgba(0,0,0,.05)}
+    i{color:#0052cc;margin-right:6px}
+  </style>
+</head>
+<body>
+
+<h1><i class="bi bi-boxes"></i> UD05 · Controladores, Herencia, Informes y Wizards en Odoo</h1>
+<p>Una guía visual para desarrollar módulos avanzados en Odoo: controladores embebidos en modelos, herencia de estructuras, creación de informes y asistentes paso a paso.</p>
+
+<section>
+<h2><i class="bi bi-diagram-3"></i> 1 · Arquitectura MVC en Odoo</h2>
+<p>Odoo usa el patrón MVC, pero mezcla <strong>modelo y controlador</strong> en las clases Python:</p>
+<ul>
+  <li><i class="bi bi-box"></i> <strong>Modelo:</strong> Define datos y lógica de negocio.</li>
+  <li><i class="bi bi-ui-checks-grid"></i> <strong>Vista:</strong> Presenta datos al usuario.</li>
+  <li><i class="bi bi-toggles2"></i> <strong>Controlador:</strong> Integrado en métodos de modelo. Maneja acciones y lógica.</li>
+</ul>
+<div class="tip"><i class="bi bi-lightbulb"></i> Cada método de modelo también actúa como controlador en Odoo.</div>
+</section>
+
+<section>
+<h2><i class="bi bi-code-slash"></i> 2 · ORM y Controladores en Odoo</h2>
+<p>El ORM (Object-Relational Mapping) permite manipular datos sin escribir SQL:</p>
+<pre><code># Equivalente a SELECT * FROM res_partner;
+partners = self.env['res.partner'].search([])</code></pre>
+<ul>
+  <li><i class="bi bi-terminal"></i> <strong>odoo shell</strong>: Ejecuta consultas en tiempo real desde consola.</li>
+  <li><i class="bi bi-box-arrow-in-up-right"></i> Ideal para depurar métodos y probar expresiones del ORM.</li>
+</ul>
+</section>
+
+<section>
+<h2><i class="bi bi-diagram-2-fill"></i> 3 · Recordsets y Singletons</h2>
+<p>Un recordset es un conjunto de registros de un modelo. Si contiene un único registro, es un <strong>singleton</strong>.</p>
+<pre><code>for rec in self:
+  print(rec.name)  # Singleton</code></pre>
+<div class="warn"><i class="bi bi-exclamation-triangle"></i> Acceder a campos desde múltiples registros sin iterar genera errores.</div>
+
+<h3><i class="bi bi-tools"></i> Operaciones sobre Recordsets</h3>
+<ul>
+  <li><code>a + b</code>: Unión de recordsets (sin duplicados).</li>
+  <li><code>a & b</code>: Intersección (comunes en ambos).</li>
+  <li><code>a - b</code>: Diferencia (sólo en el primero).</li>
+  <li><code>.filtered(lambda r: ...)</code>: Filtra registros según condiciones.</li>
+  <li><code>.sorted(key=...)</code>: Ordena registros en memoria.</li>
+  <li><code>.mapped('campo')</code>: Extrae listas o recordsets relacionados.</li>
+</ul>
+</section>
+
+<section>
+<h2><i class="bi bi-cpu"></i> 4 · El Environment y Contexto</h2>
+<p>El <code>self.env</code> permite acceder a todos los modelos, contexto y usuario actual.</p>
+<pre><code>self.env['res.partner'].search([...])
+self.env.context.get('active_id')</code></pre>
+
+<h3><i class="bi bi-braces"></i> Contexto (dict)</h3>
+<ul>
+  <li><code>{'default_nombre': valor}</code>: Valores por defecto en formularios.</li>
+  <li><code>context="..."</code>: Define contexto desde XML.</li>
+  <li><code>self.env.context</code>: Leer valores desde el backend.</li>
+</ul>
+</section>
+
+<section>
+<h2><i class="bi bi-tools"></i> 5 · Métodos del ORM en Odoo</h2>
+<p>Métodos comunes para manejar datos:</p>
+
+<h3><i class="bi bi-search"></i> 5.1 · <code>search()</code></h3>
+<pre><code>self.search([('field', '=', value)], limit=1)</code></pre>
+<ul>
+  <li><strong>args</strong>: Dominio (lista de condiciones).</li>
+  <li><strong>limit, offset</strong>: Paginación.</li>
+  <li><strong>order</strong>: Orden SQL-like.</li>
+  <li><strong>count=True</strong>: Solo cuenta.</li>
+</ul>
+
+<h3><i class="bi bi-plus-circle"></i> 5.2 · <code>create()</code></h3>
+<pre><code>self.create({'name': 'Nuevo'})</code></pre>
+
+<h3><i class="bi bi-pencil"></i> 5.3 · <code>write()</code></h3>
+<pre><code>self.write({'name': 'Actualizado'})</code></pre>
+<h4>Many2many (operaciones especiales):</h4>
+<ul>
+  <li><code>(4, ID)</code>: Añadir relación existente.</li>
+  <li><code>(6, 0, [ID1, ID2])</code>: Reemplazar relaciones.</li>
+  <li><code>(0, 0, {...})</code>: Crear nuevo y vincular.</li>
+  <li><code>(3, ID)</code>: Desvincular sin borrar.</li>
+</ul>
+</section>
+<section>
+<h3><i class="bi bi-binoculars"></i> 5.4 · <code>browse()</code></h3>
+<pre><code>self.env['res.partner'].browse([1, 5, 8])</code></pre>
+<ul>
+  <li>Recupera registros por ID conocidos</li>
+  <li>No realiza consulta SQL inmediata</li>
+</ul>
+
+<h3><i class="bi bi-trash3"></i> 5.5 · <code>unlink()</code></h3>
+<pre><code>self.unlink()</code></pre>
+<div class="warn"><i class="bi bi-exclamation-diamond"></i> Elimina permanentemente los registros. No hay "papelera" en Odoo.</div>
+
+<h3><i class="bi bi-cash-coin"></i> 5.6 · <code>copy()</code></h3>
+<pre><code>self.copy(default={'name': 'Copia'})</code></pre>
+<ul>
+  <li>Clona un registro con campos opcionalmente modificados</li>
+</ul>
+</section>
+
+<section>
+<h2><i class="bi bi-box-arrow-in-down"></i> 6 · Herencia de modelos (modelo_inherit)</h2>
+<h3><code>_inherit</code></h3>
+<p>Permite modificar modelos existentes sin sobreescribirlos.</p>
+<pre><code>class Producto(models.Model):
+  _inherit = 'product.template'
+
+  x_tipo = fields.Selection([('kit', 'Kit'), ('unitario', 'Unitario')])</code></pre>
+
+<h3><i class="bi bi-plus-slash-minus"></i> Agregar campos</h3>
+<pre><code>description2 = fields.Text("Descripción ampliada")</code></pre>
+
+<h3><i class="bi bi-pen"></i> Sobrescribir métodos</h3>
+<pre><code>def write(self, vals):
+    res = super().write(vals)
+    # lógica extra
+    return res</code></pre>
+<div class="tip"><i class="bi bi-lightbulb-fill"></i> Usa <code>super()</code> para no romper funcionalidad existente.</div>
+</section>
+
+<section>
+<h2><i class="bi bi-gear-wide-connected"></i> 7 · Wizards (Asistentes)</h2>
+<p>Los Wizards son modelos transitorios (<code>transient</code>) usados para acciones paso a paso.</p>
+<pre><code>class Importador(models.TransientModel):
+    _name = 'importador.wizard'
+    _description = 'Asistente de Importación'
+
+    archivo = fields.Binary("Archivo Excel")
+    nombre = fields.Char("Nombre")</code></pre>
+
+<h3><i class="bi bi-box-arrow-in-up-right"></i> Llamada desde botón</h3>
+<pre><code>&lt;button name="action_importar"
+        type="object"
+        class="oe_highlight"
+        string="Importar"/&gt;</code></pre>
+
+<h3><i class="bi bi-terminal"></i> Método Python</h3>
+<pre><code>def action_importar(self):
+    # Procesar archivo cargado
+    return {'type': 'ir.actions.act_window_close'}</code></pre>
+
+<h3><i class="bi bi-info-circle"></i> Diferencias con modelos normales</h3>
+<ul>
+  <li>Datos no se guardan permanentemente</li>
+  <li>Se borran automáticamente tras usarlos</li>
+  <li>Útiles para confirmaciones, asistentes y cargas de archivos</li>
+</ul>
+</section>
+
+<section>
+<h2><i class="bi bi-file-earmark-text"></i> 8 · Informes en PDF (QWeb)</h2>
+<h3><i class="bi bi-filetype-html"></i> Vista QWeb para imprimir</h3>
+<pre><code>&lt;template id="reporte_libro"&gt;
+  &lt;t t-call="web.html_container"&gt;
+    &lt;t t-foreach="docs" t-as="obj"&gt;
+      &lt;h1&gt;&lt;t t-esc="obj.name"/&gt;&lt;/h1&gt;
+      &lt;p&gt;Autor: &lt;t t-esc="obj.author_id.name"/&gt;&lt;/p&gt;
+    &lt;/t&gt;
+  &lt;/t&gt;
+&lt;/template&gt;</code></pre>
+
+<h3><i class="bi bi-printer"></i> Acción del informe</h3>
+<pre><code>&lt;report
+  id="action_reporte_libro"
+  model="biblioteca.libro"
+  string="Imprimir libro"
+  report_type="qweb-pdf"
+  name="modulo.reporte_libro"
+  file="modulo.reporte_libro"
+  print_report_name="'Libro - %s' % (object.name)"/&gt;</code></pre>
+
+<h3><i class="bi bi-list-check"></i> Notas</h3>
+<ul>
+  <li>Los informes se ejecutan desde botón o desde menú contextual</li>
+  <li>Se genera PDF con PDFkit (usando wkhtmltopdf)</li>
+  <li>Requiere definir plantilla + acción en XML</li>
+</ul>
+<div class="ok"><i class="bi bi-check2-circle"></i> Se pueden imprimir desde tree/form con <code>report_action()</code> en Python.</div>
+</section>
+
+<section>
+<h2><i class="bi bi-puzzle"></i> 9 · Vistas heredadas (vista_inherit)</h2>
+<p>Permite modificar o extender vistas sin reescribirlas.</p>
+
+<h3><i class="bi bi-layout-text-sidebar-reverse"></i> Insertar campos</h3>
+<pre><code>&lt;record id="view_partner_form_inherit" model="ir.ui.view"&gt;
+  &lt;field name="inherit_id" ref="base.view_partner_form"/&gt;
+  &lt;field name="arch" type="xml"&gt;
+    &lt;field name="phone" position="after"&gt;
+      &lt;field name="x_codigo"/&gt;
+    &lt;/field&gt;
+  &lt;/field&gt;
+&lt;/record&gt;</code></pre>
+
+<h3><i class="bi bi-layout-three-columns"></i> Tipos de posición</h3>
+<ul>
+  <li><code>before</code>: Inserta antes del nodo</li>
+  <li><code>after</code>: Inserta después</li>
+  <li><code>inside</code>: Dentro del nodo</li>
+  <li><code>replace</code>: Reemplaza el nodo</li>
+</ul>
+
+<h3><i class="bi bi-exclamation-circle"></i> Consideraciones</h3>
+<ul>
+  <li>Debe coincidir con <code>name</code> del campo existente</li>
+  <li>No puede duplicar IDs de otras vistas</li>
+</ul>
+</section>
+
+<p style="text-align:center;color:#0052cc;margin-top:40px"><i class="bi bi-mortarboard"></i> Cheat Sheet UD05 – Controladores, Herencia, Informes y Wizards en Odoo</p>
+</body>
+</html>
